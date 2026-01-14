@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prompt Challenge - 프롬프트 엔지니어링 실전 게임</title>
+    
+    <!-- React & DOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Google Fonts (Noto Sans KR) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Noto Sans KR', sans-serif; }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        /* Scrollbar custom */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #c7c7c7; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a0a0a0; }
+        
+        .stamp-pass {
+            border: 5px solid #22c55e;
+            color: #22c55e;
+            transform: rotate(-15deg);
+            mask-image: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiPjxmaWx0ZXIgaWQ9Im4iPjxmZVR1cmJ1bGVuY2UgdHlwZT0iZnJhY3RhbE5vaXNlIiBiYXNlRnJlcXVlbmN5PSIwLjUiIHN0aXRjaFRpbGVzPSJzdGl0Y2giLz48L2ZpbHRlcj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ0cmFuc3BhcmVudCIvPjwvc3ZnPg==');
+        }
+        .stamp-fail {
+            border: 5px solid #ef4444;
+            color: #ef4444;
+            transform: rotate(15deg);
+        }
+        
+        @keyframes scaleIn {
+            from { transform: scale(0.9); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 h-screen overflow-hidden">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- Data: 5 Business Cases ---
+        const cases = [
+            {
+                id: 1,
+                title: "프리미엄 무설탕 단백질 스낵바 마케팅",
+                category: "Marketing",
+                content: `
+                    <div class="space-y-4">
+                        <div class="p-4 bg-blue-50 rounded-xl border border-blue-100">
+                            <h3 class="font-bold text-blue-800 text-lg mb-2">제품 정보</h3>
+                            <p class="text-base">프리미엄 무설탕 단백질 스낵바 (단백질 20g, 맛 5종, 1개 3,800원)</p>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                            <div class="bg-white p-3 rounded-lg border border-gray-100 shadow-sm"><span class="block font-semibold text-gray-500 mb-1">타깃</span> 28~38세 도시 직장 여성</div>
+                            <div class="bg-white p-3 rounded-lg border border-gray-100 shadow-sm"><span class="block font-semibold text-gray-500 mb-1">예산</span> 총 7,500만원 (3개월)</div>
+                            <div class="bg-white p-3 rounded-lg border border-gray-100 shadow-sm"><span class="block font-semibold text-gray-500 mb-1">목표</span> 매출 1.8억원, 신규 4,500명</div>
+                            <div class="bg-white p-3 rounded-lg border border-gray-100 shadow-sm"><span class="block font-semibold text-gray-500 mb-1">채널</span> 인스타, 틱톡, 카톡 선물하기, 라이브커머스</div>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 2,
+                title: "B2B SaaS 이탈률(Churn) 방어 전략",
+                category: "Strategy",
+                content: `
+                    <div class="space-y-4">
+                        <div class="p-4 bg-indigo-50 rounded-xl border border-indigo-100">
+                            <h3 class="font-bold text-indigo-800 text-lg mb-2">상황 요약</h3>
+                            <p class="text-base">프로젝트 관리 툴, 최근 3개월 월간 이탈률 5.2% (심각). <br/>목표는 3개월 내 2.8% 이하로 감소시키는 것.</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+                            <h4 class="font-bold text-gray-700 mb-2">세부 데이터</h4>
+                            <ul class="list-disc pl-5 text-sm space-y-2 text-gray-600">
+                                <li><strong>고객:</strong> 10~80인 규모 중소기업 (ARPU 18만원)</li>
+                                <li><strong>주요 이탈 원인:</strong>
+                                    <ul class="list-circle pl-4 mt-1 space-y-1">
+                                        <li>온보딩 미완료 (38%)</li>
+                                        <li>핵심 기능 미사용 (29%)</li>
+                                        <li>경쟁사 전환 (18%)</li>
+                                    </ul>
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="p-3 bg-gray-100 rounded-lg text-sm font-medium text-gray-700">
+                            ⚡ <strong>요구사항:</strong> Retention 전략 3가지, Quick-win 액션, KPI 설정
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 3,
+                title: "경영진 주간 이슈 1페이지 요약 보고",
+                category: "Reporting",
+                content: `
+                    <div class="space-y-4">
+                        <div class="p-4 bg-green-50 rounded-xl border border-green-100">
+                            <h3 class="font-bold text-green-800 text-lg mb-2">미션</h3>
+                            <p class="text-base">중견기업 전략팀 소속. <br/>매주 금요일 경영진(대표이사+임원)용 1페이지 요약 보고서 작성.</p>
+                        </div>
+                        <div class="text-sm">
+                            <p class="font-bold text-gray-700 mb-2 text-base">📝 원본 자료(Raw Data) 목록:</p>
+                            <ul class="grid grid-cols-1 gap-2">
+                                <li class="bg-white p-2 rounded border border-gray-200">1. 부서별 주간 리포트 4개 (영업, 마케팅, 개발, CS)</li>
+                                <li class="bg-white p-2 rounded border border-gray-200">2. 고객 문의 Top 5 이슈, 매출 실적 변동</li>
+                                <li class="bg-white p-2 rounded border border-gray-200">3. 경쟁사 동향, 프로젝트 진행률, 직원 만족도 등</li>
+                            </ul>
+                            <div class="mt-4 p-3 border-l-4 border-red-500 bg-red-50 text-red-700">
+                                <strong>핵심 목표:</strong> A4 1장 이내 (400~600자), 임원들이 30초 내 파악 가능하게 요약할 것.
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 4,
+                title: "강성 고객 컴플레인 대응 메일",
+                category: "CS / Crisis",
+                content: `
+                    <div class="space-y-4">
+                        <div class="p-4 bg-red-50 rounded-xl border border-red-100">
+                            <h3 class="font-bold text-red-800 text-lg mb-2">😡 고객 불만 (환불 요구)</h3>
+                            <p class="italic text-gray-700 bg-white p-3 rounded border border-red-100">
+                                "돈 아깝다 진짜. 강의가 2022년 버전 그대로네? 업데이트했다고 속인 거 아님? 
+                                피드백도 로봇 같고. 당장 환불 안 해주면 커뮤니티에 다 퍼나르고 신고할 거임."
+                            </p>
+                        </div>
+                        <div class="grid grid-cols-1 gap-3 text-sm">
+                            <div class="flex items-start gap-2">
+                                <span class="bg-gray-200 px-2 py-1 rounded text-xs font-bold min-w-[60px] text-center">상황</span>
+                                <span>결제 35일 경과 (규정상 14일 이내만 환불 가능 → <strong>원칙적으로 환불 불가</strong>)</span>
+                            </div>
+                            <div class="flex items-start gap-2">
+                                <span class="bg-gray-200 px-2 py-1 rounded text-xs font-bold min-w-[60px] text-center">보상안</span>
+                                <span>다음 달 무료 이용권 / 강의 1개 추가 / 30% 할인 쿠폰 중 택1 제안 가능</span>
+                            </div>
+                            <div class="flex items-start gap-2">
+                                <span class="bg-gray-200 px-2 py-1 rounded text-xs font-bold min-w-[60px] text-center">톤앤매너</span>
+                                <span>공감 100%, 변명 금지, 진심 어린 사과, 구체적 재발 방지 약속</span>
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 5,
+                title: "경쟁사 3곳 분석 및 차별화 전략",
+                category: "Analysis",
+                content: `
+                    <div class="space-y-4">
+                        <div class="p-4 bg-purple-50 rounded-xl border border-purple-100">
+                            <h3 class="font-bold text-purple-800 text-lg mb-2">시장 분석 미션</h3>
+                            <p class="text-base">B2B 클라우드 CRM 솔루션 기업. <br/>경쟁사 3곳을 분석하고, 우리만의 차별화 전략 3~4가지를 제안하시오.</p>
+                        </div>
+                        <div class="space-y-3 text-sm">
+                            <div class="flex flex-col md:flex-row gap-2 bg-white p-3 rounded-lg border border-gray-200">
+                                <div class="font-bold text-purple-700 md:w-20">🏢 A사</div>
+                                <div class="flex-1">시장 1위, 대기업 중심, 고가 엔터프라이즈급. 기능은 강력하지만 UI가 복잡하고 도입 기간이 김.</div>
+                            </div>
+                            <div class="flex flex-col md:flex-row gap-2 bg-white p-3 rounded-lg border border-gray-200">
+                                <div class="font-bold text-purple-700 md:w-20">🚀 B사</div>
+                                <div class="flex-1">빠르게 성장 중, 중소기업 특화, 저렴함. 모바일이 강점이나 최근 <strong>데이터 보안 이슈</strong> 발생.</div>
+                            </div>
+                            <div class="flex flex-col md:flex-row gap-2 bg-white p-3 rounded-lg border border-gray-200">
+                                <div class="font-bold text-purple-700 md:w-20">🎯 C사</div>
+                                <div class="flex-1">특정 산업(부동산/금융) 특화 니치 플레이어. 커뮤니티는 좋으나 범용성이 낮음.</div>
+                            </div>
+                        </div>
+                    </div>
+                `
+            }
+        ];
+
+        // --- Logic: Prompt Evaluation Algorithm ---
+        const evaluatePrompt = (text) => {
+            let score = 0;
+            const feedback = [];
+            const foundTags = [];
+            const breakdown = []; // Stores detailed score info
+
+            // Helper function
+            const addScore = (label, points, maxPoints, isPass, failMsg) => {
+                if (isPass) {
+                    score += points;
+                    foundTags.push(label);
+                    // Update if entry exists, else push
+                    const existing = breakdown.find(b => b.label === label);
+                    if (existing) {
+                        existing.score += points;
+                        existing.pass = true; // Mark as pass if any points gained
+                    } else {
+                        breakdown.push({ label, score: points, max: maxPoints, pass: true });
+                    }
+                } else {
+                    if (!breakdown.find(b => b.label === label)) {
+                        breakdown.push({ label, score: 0, max: maxPoints, pass: false });
+                        feedback.push(failMsg);
+                    }
+                }
+            };
+
+            // 1. Role (역할) - Max 15 (Basic 10 + Detail 5)
+            const roleBasic = [/역할/, /당신은/, /너는/, /act as/, /role/i];
+            const roleDetail = [/\d+년차/, /전문가/, /팀장/, /담당자/, /CMO/, /디렉터/, /글로벌/, /Top3/, /VP/, /CSO/, /리더/];
+            
+            const hasRoleBasic = roleBasic.some(r => r.test(text));
+            const hasRoleDetail = roleDetail.some(r => r.test(text));
+
+            if (hasRoleBasic) addScore("Role(역할)", 10, 15, true, "AI에게 역할을 부여하세요.");
+            else addScore("Role(역할)", 0, 15, false, "AI에게 '당신은 ~입니다'라고 명확한 역할(Persona)을 부여해주세요.");
+
+            if (hasRoleBasic && hasRoleDetail) addScore("Role(역할)", 5, 15, true, ""); // Bonus
+            
+            // 2. Context (맥락) - Max 15 (Keywords 10 + Length 5)
+            const contextKeys = [/상황/, /배경/, /맥락/, /context/i, /현재/, /주어진/, /제품 정보/, /타겟/];
+            const hasContext = contextKeys.some(r => r.test(text));
+            const isLongEnough = text.length > 200;
+
+            if (hasContext) addScore("Context(맥락)", 10, 15, true, "상황 정보를 제공하세요.");
+            else addScore("Context(맥락)", 0, 15, false, "문제의 '상황(Context)' 정보를 구체적으로 설명해주세요.");
+
+            if (isLongEnough) addScore("Context(맥락)", 5, 15, true, ""); // Bonus for detail
+
+            // 3. Goal (목표) - Max 15 (Keywords 10 + KPIs 5)
+            const goalKeys = [/목표/, /goal/i, /미션/, /작성해/, /만들어/, /제안해/];
+            const kpiKeys = [/\d+%/, /\d+원/, /\d+명/, /KPI/, /매출/, /ROAS/, /CPA/, /churn/, /지표/, /수치/];
+            
+            const hasGoal = goalKeys.some(r => r.test(text));
+            const hasKPI = kpiKeys.some(r => r.test(text));
+
+            if (hasGoal) addScore("Goal(목표)", 10, 15, true, "목표를 제시하세요.");
+            else addScore("Goal(목표)", 0, 15, false, "구체적인 '목표(Goal)'나 지시사항이 부족합니다.");
+
+            if (hasGoal && hasKPI) addScore("Goal(목표)", 5, 15, true, ""); // Bonus
+
+            // 4. Output Format (형식) - Max 10
+            const formatKeys = [/형식/, /포맷/, /format/i, /표/, /리스트/, /마크다운/, /보고서/, /기획안/];
+            const hasFormat = formatKeys.some(r => r.test(text));
+            addScore("Format(형식)", hasFormat ? 10 : 0, 10, hasFormat, "출력 형식(표, 마크다운 등)을 지정하면 더 깔끔합니다.");
+
+            // 5. Example/Reference (예시) - Max 20 (Strongly weighted)
+            const exampleKeys = [/예시/, /example/i, /참고/, /few-shot/, /shot/, /이렇게/, /샘플/, /실패 사례/, /벤치마킹/, /성공 케이스/];
+            const hasExample = exampleKeys.some(r => r.test(text));
+            addScore("Few-shot(예시)", hasExample ? 20 : 0, 20, hasExample, "결과물의 예시(Few-shot)나 참고할 성공/실패 사례를 포함하세요.");
+
+            // 6. Constraints (제약) - Max 10
+            const constraintKeys = [/하지 마/, /금지/, /제한/, /제약/, /constraint/i, /이내/, /않도록/, /피해/, /주의/, /예산/];
+            const hasConstraint = constraintKeys.some(r => r.test(text));
+            addScore("Constraints(제약)", hasConstraint ? 10 : 0, 10, hasConstraint, "'~하지 마라' 또는 예산/분량 같은 '제약사항'을 명시하세요.");
+
+            // 7. Advanced (고급) - Max 15
+            const advKeys = [/단계별/, /step by step/i, /평가/, /기준/, /critique/, /검증/, /회고/, /리스크/, /risk/];
+            const strategicKeys = [/로드맵/, /roadmap/i, /quick-win/, /퀵윈/, /우선순위/];
+            
+            const hasAdv = advKeys.some(r => r.test(text));
+            const hasStrategy = strategicKeys.some(r => r.test(text));
+            
+            if (hasAdv || hasStrategy) {
+                 addScore("Advanced(고급)", 15, 15, true, "답변의 품질을 높이기 위해 '단계별 사고', '자체 평가', '리스크 분석' 등을 요청하세요.");
+            } else {
+                 addScore("Advanced(고급)", 0, 15, false, "'단계별 사고(CoT)', '로드맵', '퀵윈' 또는 '자체 평가'를 요청하여 답변 수준을 높이세요.");
+            }
+
+            return { score, feedback, foundTags, breakdown };
+        };
+
+        // --- Components ---
+
+        const AdminScreen = ({ codes, onBack }) => (
+            <div className="flex flex-col items-center justify-center h-full gradient-bg text-white p-6">
+                <div className="bg-white text-gray-800 p-8 rounded-2xl shadow-2xl max-w-md w-full animate-[scaleIn_0.3s_ease-out]">
+                    <div className="flex items-center justify-center gap-2 mb-6 border-b pb-4">
+                        <i data-lucide="shield-check" className="w-8 h-8 text-indigo-600"></i>
+                        <h2 className="text-2xl font-black text-gray-800">관리자(PS) 모드</h2>
+                    </div>
+                    <div className="space-y-4">
+                        <p className="text-sm text-gray-500 mb-2 text-center">각 케이스별 해제 코드는 다음과 같습니다:</p>
+                        <ul className="space-y-3">
+                            {cases.map((c, idx) => (
+                                idx === 0 ? (
+                                    <li key={idx} className="flex justify-between items-center p-3 bg-green-50 border border-green-100 rounded-lg opacity-60">
+                                        <span className="font-bold text-gray-500">Case {idx + 1} (Marketing)</span>
+                                        <span className="text-xs font-bold text-green-600 bg-green-200 px-2 py-1 rounded">FREE</span>
+                                    </li>
+                                ) : (
+                                    <li key={idx} className="flex justify-between items-center p-3 bg-indigo-50 border border-indigo-100 rounded-lg">
+                                        <span className="font-bold text-gray-700">Case {idx + 1} ({c.category})</span>
+                                        <span className="font-mono text-xl font-black text-indigo-600 tracking-widest">{codes[idx]}</span>
+                                    </li>
+                                )
+                            ))}
+                        </ul>
+                        <div className="mt-4 p-3 bg-yellow-50 rounded-lg text-xs text-yellow-800 flex gap-2 items-start">
+                            <i data-lucide="alert-triangle" className="w-4 h-4 shrink-0"></i>
+                            <p>이 코드는 새로고침 시마다 변경됩니다. 교육생에게는 해당 케이스의 코드만 공유하세요.</p>
+                        </div>
+                    </div>
+                    <button 
+                        onClick={onBack}
+                        className="w-full mt-8 py-3 bg-gray-800 text-white font-bold rounded-xl hover:bg-gray-700 transition-colors shadow-lg"
+                    >
+                        메인으로 돌아가기
+                    </button>
+                </div>
+            </div>
+        );
+
+        // -- New Component: Password Modal --
+        const PasswordModal = ({ title, onSubmit, onCancel }) => {
+            const [input, setInput] = useState("");
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                onSubmit(input);
+            };
+
+            return (
+                <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+                    <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full animate-[scaleIn_0.2s_ease-out] overflow-hidden">
+                        <div className="bg-indigo-600 p-4 text-white flex items-center gap-2">
+                            <i data-lucide="lock" className="w-5 h-5"></i>
+                            <h3 className="font-bold text-lg">{title}</h3>
+                        </div>
+                        <form onSubmit={handleSubmit} className="p-6">
+                            <p className="text-gray-600 mb-4 text-sm">암호를 입력하세요:</p>
+                            <input
+                                type="password"
+                                className="w-full p-3 border-2 border-gray-200 rounded-xl text-center text-2xl font-mono tracking-widest focus:border-indigo-500 focus:outline-none transition-colors mb-6"
+                                placeholder="****"
+                                value={input}
+                                onChange={(e) => setInput(e.target.value)}
+                                autoFocus
+                                maxLength={6}
+                            />
+                            <div className="flex gap-3">
+                                <button
+                                    type="button"
+                                    onClick={onCancel}
+                                    className="flex-1 py-3 bg-gray-100 text-gray-600 font-bold rounded-xl hover:bg-gray-200 transition-colors"
+                                >
+                                    취소
+                                </button>
+                                <button
+                                    type="submit"
+                                    className="flex-1 py-3 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 transition-colors shadow-lg"
+                                >
+                                    확인
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            );
+        };
+
+        const IntroScreen = ({ onStart, cases, passedCases, onOpenAdmin, unlockedCases, onUnlock, onRequestPassword }) => {
+            
+            const handleCaseClick = (idx) => {
+                // Case 1 is always unlocked
+                if (idx === 0) {
+                    onStart(idx);
+                    return;
+                }
+                
+                // If already unlocked (by passed or code entry), start
+                if (passedCases.includes(idx) || unlockedCases.includes(idx)) {
+                    onStart(idx);
+                    return;
+                }
+
+                // Locked: Request password modal
+                onRequestPassword(idx);
+            };
+
+            return (
+                <div className="flex flex-col items-center justify-center h-full gradient-bg text-white p-6 overflow-y-auto relative">
+                    {/* PS Tab */}
+                    <button 
+                        onClick={onOpenAdmin}
+                        className="absolute top-6 right-6 px-4 py-2 bg-black/20 hover:bg-black/40 rounded-lg text-white/90 font-bold backdrop-blur-sm transition-all flex items-center gap-2 border border-white/10 shadow-lg z-10"
+                    >
+                        <i data-lucide="key" className="w-4 h-4"></i> PS
+                    </button>
+
+                    <div className="max-w-5xl w-full flex flex-col items-center my-auto pt-12">
+                        <div className="mb-6 animate-bounce">
+                            <i data-lucide="sparkles" className="w-16 h-16"></i>
+                        </div>
+                        <h1 className="text-4xl md:text-5xl font-black mb-4 tracking-tight drop-shadow-md text-center">PROMPT CHALLENGE</h1>
+                        <p className="text-lg md:text-xl mb-10 opacity-90 font-light text-center max-w-2xl">
+                            실전 프롬프트 엔지니어링 게임.<br/>
+                            해결하고 싶은 <span className="font-bold text-yellow-300">비즈니스 케이스</span>를 선택하세요.
+                        </p>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 w-full px-4 mb-8">
+                            {cases.map((c, idx) => {
+                                const isPassed = passedCases.includes(idx);
+                                const isLocked = idx !== 0 && !isPassed && !unlockedCases.includes(idx);
+                                
+                                return (
+                                    <button
+                                        key={c.id}
+                                        onClick={() => handleCaseClick(idx)}
+                                        className={
+                                            isPassed 
+                                            ? "group p-6 bg-gray-800/40 border border-gray-600 rounded-2xl text-left transition-all backdrop-blur-md shadow-inner flex flex-col h-full min-h-[160px] opacity-90 hover:opacity-100" 
+                                            : "group p-6 bg-white/10 hover:bg-white/90 hover:text-indigo-900 border border-white/30 rounded-2xl text-left transition-all hover:-translate-y-1 backdrop-blur-md shadow-lg flex flex-col h-full min-h-[160px]"
+                                        }
+                                    >
+                                        <div className="flex justify-between items-start mb-3">
+                                            <span className={`text-xs font-bold px-2 py-1 rounded uppercase tracking-wider transition-colors ${isPassed ? 'text-gray-400 bg-gray-700' : 'text-yellow-300 group-hover:text-indigo-600 bg-white/20 group-hover:bg-indigo-100'}`}>
+                                                {c.category}
+                                            </span>
+                                            {isPassed ? (
+                                                <span className="text-xs font-bold text-green-400 flex items-center gap-1 border border-green-400/30 px-2 py-0.5 rounded-full bg-green-400/10">
+                                                    <i data-lucide="check" className="w-3 h-3"></i> PASSED
+                                                </span>
+                                            ) : isLocked ? (
+                                                <span className="text-xs font-bold text-red-200 flex items-center gap-1 bg-red-500/20 px-2 py-0.5 rounded-full">
+                                                    <i data-lucide="lock" className="w-3 h-3"></i> LOCKED
+                                                </span>
+                                            ) : (
+                                                <span className="text-xs opacity-70 font-mono">CASE 0{idx + 1}</span>
+                                            )}
+                                        </div>
+                                        <h3 className={`text-lg font-bold leading-tight mb-2 break-keep ${isPassed ? 'text-gray-300' : ''}`}>{c.title}</h3>
+                                        <div className={`mt-auto pt-4 flex items-center text-xs font-medium ${isPassed ? 'text-gray-500' : 'opacity-60 group-hover:opacity-100'}`}>
+                                            {isPassed ? '다시 도전하기' : isLocked ? '잠금 해제하기' : '도전하기'} 
+                                            <i data-lucide={isPassed ? "rotate-ccw" : isLocked ? "lock" : "arrow-right"} className="w-4 h-4 ml-1"></i>
+                                        </div>
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        <div className="text-sm opacity-60 text-center">
+                            <p>* 7가지 핵심 기법: 역할, 상황, 목표, 형식, 예시, 제약, 고급(CoT/평가)</p>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const ResultModal = ({ result, penalties, onRetry, onHome, isLast }) => {
+            const [displayScore, setDisplayScore] = useState(0);
+
+            useEffect(() => {
+                let start = 0;
+                const end = result.score;
+                const duration = 1000;
+                const increment = end / (duration / 16);
+
+                const timer = setInterval(() => {
+                    start += increment;
+                    if (start >= end) {
+                        setDisplayScore(end);
+                        clearInterval(timer);
+                    } else {
+                        setDisplayScore(Math.floor(start));
+                    }
+                }, 16);
+                return () => clearInterval(timer);
+            }, [result.score]);
+
+            return (
+                <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+                    <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden animate-[scaleIn_0.3s_ease-out]">
+                        <div className={`p-6 text-center ${result.passed ? 'bg-green-50' : 'bg-red-50'}`}>
+                            <h2 className="text-2xl font-bold mb-2">
+                                {result.passed ? "🎉 미션 성공! (PASSED)" : "⚠️ 미션 실패 (FAILED)"}
+                            </h2>
+                            <div className="flex justify-center items-center gap-4 my-4">
+                                <div className="text-center">
+                                    <p className="text-sm text-gray-500 uppercase font-bold">Level</p>
+                                    <p className="text-4xl font-black text-gray-800">{result.level}</p>
+                                </div>
+                                <div className="h-12 w-px bg-gray-300"></div>
+                                <div className="text-center">
+                                    <p className="text-sm text-gray-500 uppercase font-bold">Score</p>
+                                    <p className={`text-4xl font-black ${result.passed ? 'text-green-600' : 'text-red-500'}`}>
+                                        {displayScore}
+                                    </p>
+                                </div>
+                            </div>
+                            
+                            {/* Penalty Info */}
+                            {(penalties.hint > 0 || penalties.failure > 0) && (
+                                <div className="mb-4 text-xs font-bold text-red-500 bg-red-100 inline-block px-3 py-1 rounded-full">
+                                    감점 적용됨: 
+                                    {penalties.hint > 0 && ` 힌트(-${penalties.hint})`}
+                                    {penalties.failure > 0 && ` 재시도(-${penalties.failure})`}
+                                </div>
+                            )}
+
+                            {result.passed ? (
+                                <div className="stamp-pass text-3xl font-black border-4 inline-block px-4 py-2 rounded uppercase tracking-widest opacity-80">
+                                    PASS
+                                </div>
+                            ) : (
+                                <div className="stamp-fail text-3xl font-black border-4 inline-block px-4 py-2 rounded uppercase tracking-widest opacity-80">
+                                    FAIL
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="p-6">
+                            <h3 className="font-bold text-gray-700 mb-4 flex items-center gap-2">
+                                <i data-lucide="search" className="w-4 h-4"></i> 피드백 리포트
+                            </h3>
+                            
+                            {/* Score Breakdown Grid */}
+                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-6">
+                                {result.breakdown && result.breakdown.map((item, idx) => (
+                                    <div key={idx} className={`p-2 rounded text-xs flex justify-between items-center border ${item.pass ? 'bg-indigo-50 border-indigo-100 text-indigo-700' : 'bg-gray-50 border-gray-100 text-gray-400'}`}>
+                                        <span className="font-bold">{item.label}</span>
+                                        <span className={item.pass ? 'font-black' : ''}>{item.score}/{item.max}</span>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <div className="space-y-2 max-h-40 overflow-y-auto pr-2 custom-scrollbar">
+                                {result.feedback.length === 0 ? (
+                                    <p className="text-green-600 text-sm font-medium flex items-center gap-2">
+                                        <i data-lucide="check-circle" className="w-4 h-4"></i> 완벽합니다! 모든 핵심 요소를 갖춘 훌륭한 프롬프트입니다.
+                                    </p>
+                                ) : (
+                                    result.feedback.map((msg, i) => (
+                                        <div key={i} className="text-sm text-gray-600 flex items-start gap-2">
+                                            <i data-lucide="alert-circle" className="w-4 h-4 text-red-400 mt-0.5 shrink-0"></i>
+                                            <span>{msg}</span>
+                                        </div>
+                                    ))
+                                )}
+                            </div>
+
+                            <div className="mt-8 flex gap-3">
+                                <button 
+                                    onClick={onRetry}
+                                    className="flex-1 py-3 px-4 rounded-xl border-2 border-gray-200 font-bold text-gray-600 hover:bg-gray-50 transition-colors"
+                                >
+                                    다시 시도
+                                </button>
+                                <button 
+                                    onClick={onHome}
+                                    className="flex-1 py-3 px-4 rounded-xl bg-indigo-600 text-white font-bold hover:bg-indigo-700 transition-colors shadow-lg"
+                                >
+                                    메인으로
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const GameScreen = ({ caseData, onSubmit, onHome, currentIdx, total }) => {
+            const [prompt, setPrompt] = useState("");
+            const [hintUsed, setHintUsed] = useState(false);
+
+            // Reset state when case changes
+            useEffect(() => {
+                setPrompt("");
+                setHintUsed(false);
+            }, [caseData]);
+
+            const handleSubmit = () => {
+                if(!prompt.trim()) return alert("프롬프트를 입력해주세요!");
+                onSubmit(prompt, hintUsed ? 5 : 0);
+            };
+
+            const handleHintClick = () => {
+                if (!hintUsed) {
+                    if (window.confirm("💡 힌트를 확인하시겠습니까?\n\n확인 시 최종 점수에서 [5점]이 차감됩니다.")) {
+                        setHintUsed(true);
+                    }
+                }
+            };
+            
+            // Dynamic Hint Content based on Case
+            const getHintContent = (cId) => {
+                if (cId === 1) { // Case 02 (SaaS)
+                     return (
+                         <div className="mt-6 p-4 bg-yellow-50 rounded-xl border border-yellow-100 text-xs text-yellow-800 animate-[fadeIn_0.5s_ease-out]">
+                             <p className="font-bold mb-2 flex items-center gap-1 text-sm">
+                                 <i data-lucide="unlock" className="w-4 h-4"></i> 
+                                 Hint: Level 5 달성 키워드
+                             </p>
+                             <ul className="list-disc pl-4 space-y-2">
+                                 <li><strong>실행 전략:</strong> 로드맵(Roadmap), 퀵윈(Quick-win) 포함</li>
+                                 <li><strong>검증:</strong> 자체 평가(Self-critique), 리스크 분석 필수</li>
+                                 <li><strong>목표:</strong> KPI를 수치로 명시 (예: Churn 2.8% 이하)</li>
+                             </ul>
+                         </div>
+                     );
+                }
+                // Default Hint
+                return (
+                    <div className="mt-6 p-4 bg-yellow-50 rounded-xl border border-yellow-100 text-xs text-yellow-800 animate-[fadeIn_0.5s_ease-out]">
+                        <p className="font-bold mb-1 flex items-center gap-1">
+                            <i data-lucide="unlock" className="w-3 h-3"></i> 
+                            Hint: Level 3+ 달성 조건
+                        </p>
+                        <ul className="list-disc pl-4 space-y-1">
+                            <li>명확한 역할(Role) 부여</li>
+                            <li>상황(Context) 및 형식(Format) 지정</li>
+                            <li>예시(Few-shot) 포함 시 가산점</li>
+                        </ul>
+                    </div>
+                );
+            };
+
+            return (
+                <div className="flex flex-col h-full max-w-7xl mx-auto p-4 md:p-6 gap-6">
+                    {/* Header */}
+                    <div className="flex justify-between items-center bg-white p-3 rounded-xl shadow-sm border border-gray-100">
+                        <div className="flex items-center gap-3">
+                            <button 
+                                onClick={onHome}
+                                className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 hover:text-indigo-600 transition-colors flex items-center gap-1"
+                                title="메인으로 돌아가기"
+                            >
+                                <i data-lucide="home" className="w-5 h-5"></i>
+                                <span className="text-sm font-bold hidden md:inline">Home</span>
+                            </button>
+                            <div className="h-6 w-px bg-gray-200"></div>
+                            <span className="bg-indigo-600 text-white px-3 py-1 rounded-full text-xs font-bold">
+                                Case {currentIdx + 1}
+                            </span>
+                            <h2 className="text-lg font-bold text-gray-800 truncate max-w-[150px] md:max-w-md">{caseData.title}</h2>
+                        </div>
+                        
+                        {/* Right Control: Hint Button */}
+                        <div className="flex items-center gap-2">
+                            {!hintUsed ? (
+                                <button 
+                                    onClick={handleHintClick}
+                                    className="flex items-center gap-1 px-3 py-1.5 bg-yellow-100 text-yellow-700 hover:bg-yellow-200 rounded-lg text-sm font-bold transition-colors shadow-sm"
+                                >
+                                    <i data-lucide="lightbulb" className="w-4 h-4"></i>
+                                    <span>힌트보기 (-5점)</span>
+                                </button>
+                            ) : (
+                                <span className="flex items-center gap-1 px-3 py-1.5 bg-gray-100 text-gray-500 rounded-lg text-sm font-bold cursor-default">
+                                    <i data-lucide="check" className="w-4 h-4"></i>
+                                    <span>힌트 사용됨</span>
+                                </span>
+                            )}
+                            <div className="hidden md:block text-xs text-gray-500 font-medium ml-2">
+                                v1.6
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="flex-1 flex flex-col md:flex-row gap-6 min-h-0">
+                        {/* Left: Case Card */}
+                        <div className="md:w-1/2 glass-panel rounded-2xl p-6 overflow-y-auto shadow-sm flex flex-col border border-gray-200/50">
+                            <div className="mb-4">
+                                <span className="text-xs font-bold text-indigo-500 uppercase tracking-wider">{caseData.category}</span>
+                                <h1 className="text-2xl font-bold text-gray-900 mt-1 break-keep">{caseData.title}</h1>
+                            </div>
+                            <div 
+                                className="prose prose-sm prose-indigo max-w-none flex-1 text-gray-600"
+                                dangerouslySetInnerHTML={{ __html: caseData.content }}
+                            />
+                            
+                            {/* Conditional Hint Rendering */}
+                            {hintUsed && getHintContent(currentIdx)}
+                        </div>
+
+                        {/* Right: Prompt Editor */}
+                        <div className="md:w-1/2 flex flex-col gap-4">
+                            <div className="flex-1 relative group">
+                                <textarea
+                                    className="w-full h-full p-6 rounded-2xl border-2 border-gray-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 transition-all resize-none text-base leading-relaxed shadow-sm outline-none font-mono"
+                                    placeholder="여기에 AI에게 내릴 명령(프롬프트)을 작성하세요...&#13;&#10;(예: 당신은 마케팅 전문가입니다. 위 제품에 대한 인스타그램 광고 카피를 작성해주세요...)"
+                                    value={prompt}
+                                    onChange={(e) => setPrompt(e.target.value)}
+                                    spellCheck="false"
+                                />
+                                <div className="absolute bottom-4 right-4 text-xs text-gray-400 pointer-events-none">
+                                    {prompt.length} 자 작성 중
+                                </div>
+                            </div>
+                            
+                            <button
+                                onClick={handleSubmit}
+                                className="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-lg rounded-xl shadow-lg hover:shadow-xl hover:-translate-y-1 transition-all flex justify-center items-center gap-2"
+                            >
+                                <i data-lucide="send"></i> 프롬프트 제출 및 평가받기
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [step, setStep] = useState('intro'); // intro, game, result, admin
+            const [currentCaseIndex, setCurrentCaseIndex] = useState(0);
+            const [lastResult, setLastResult] = useState(null);
+            
+            // State: Failure Counter & Penalties
+            const [failedAttempts, setFailedAttempts] = useState(0);
+            const [appliedPenalties, setAppliedPenalties] = useState({ hint: 0, failure: 0 });
+            
+            // State: Track passed cases
+            const [passedCases, setPassedCases] = useState([]);
+
+            // State: Case Lock Codes & Unlocked Status
+            const [caseCodes, setCaseCodes] = useState({});
+            const [unlockedCases, setUnlockedCases] = useState([0]); // Case 1 unlocked by default
+
+            // State: Modal Config { type: 'admin' | 'case', caseIdx: number | null }
+            const [modalConfig, setModalConfig] = useState(null);
+
+            useEffect(() => {
+                lucide.createIcons();
+            }, [step, lastResult, passedCases, modalConfig]);
+
+            // Generate Random Codes on Mount
+            useEffect(() => {
+                const codes = {};
+                for (let i = 1; i < cases.length; i++) {
+                    codes[i] = Math.floor(1000 + Math.random() * 9000).toString();
+                }
+                setCaseCodes(codes);
+                // console.log("Admin Codes:", codes); // For debugging
+            }, []);
+
+            const handleStart = (idx) => {
+                setCurrentCaseIndex(idx);
+                setFailedAttempts(0);
+                setStep('game');
+            };
+
+            const handleUnlock = (idx) => {
+                setUnlockedCases(prev => [...prev, idx]);
+            };
+
+            const handleOpenAdmin = () => {
+                setModalConfig({ type: 'admin', caseIdx: null });
+            };
+
+            const handleRequestPassword = (idx) => {
+                setModalConfig({ type: 'case', caseIdx: idx });
+            };
+
+            const handleModalSubmit = (input) => {
+                if (modalConfig.type === 'admin') {
+                    if (input === "636363") {
+                        setStep('admin');
+                        setModalConfig(null);
+                    } else {
+                        alert("⛔ 암호가 일치하지 않습니다.");
+                    }
+                } else if (modalConfig.type === 'case') {
+                    const idx = modalConfig.caseIdx;
+                    if (input === caseCodes[idx]) {
+                        // alert("🔓 잠금이 해제되었습니다!"); // Optional: less intrusive UX without alert
+                        handleUnlock(idx);
+                        handleStart(idx);
+                        setModalConfig(null);
+                    } else {
+                        alert("⛔ 암호가 일치하지 않습니다.");
+                    }
+                }
+            };
+
+            const handleModalCancel = () => {
+                setModalConfig(null);
+            };
+
+            const handleAdminBack = () => {
+                setStep('intro');
+            };
+
+            const handleSubmitPrompt = (promptText, hintPenalty) => {
+                const evaluation = evaluatePrompt(promptText);
+                let rawScore = evaluation.score;
+
+                const failurePenalty = failedAttempts * 2;
+                let finalScore = Math.max(0, rawScore - hintPenalty - failurePenalty);
+
+                if (hintPenalty > 0) evaluation.feedback.unshift(`💡 힌트 사용으로 ${hintPenalty}점이 차감되었습니다.`);
+                if (failurePenalty > 0) evaluation.feedback.unshift(`📉 이전 ${failedAttempts}회 실패로 ${failurePenalty}점이 차감되었습니다.`);
+
+                let level = 1;
+                if (finalScore >= 90) level = 5;
+                else if (finalScore >= 80) level = 4;
+                else if (finalScore >= 60) level = 3;
+                else if (finalScore >= 40) level = 2;
+
+                const passed = (level >= 3 || finalScore >= 80);
+
+                const result = { ...evaluation, score: finalScore, level, passed };
+
+                if (!passed) {
+                    setFailedAttempts(prev => prev + 1);
+                } else {
+                    if (!passedCases.includes(currentCaseIndex)) {
+                        setPassedCases(prev => [...prev, currentCaseIndex]);
+                    }
+                }
+
+                setAppliedPenalties({ hint: hintPenalty, failure: failurePenalty });
+                setLastResult(result);
+                setStep('result');
+            };
+
+            const handleRetry = () => setStep('game');
+            const handleHome = () => {
+                setStep('intro');
+                setLastResult(null);
+                setFailedAttempts(0);
+            };
+
+            return (
+                <div className="h-screen w-full bg-gray-50">
+                    {step === 'intro' && (
+                        <IntroScreen 
+                            onStart={handleStart} 
+                            cases={cases} 
+                            passedCases={passedCases}
+                            unlockedCases={unlockedCases}
+                            onOpenAdmin={handleOpenAdmin}
+                            caseCodes={caseCodes}
+                            onUnlock={handleUnlock}
+                            onRequestPassword={handleRequestPassword}
+                        />
+                    )}
+                    
+                    {step === 'admin' && (
+                        <AdminScreen codes={caseCodes} onBack={handleAdminBack} />
+                    )}
+                    
+                    {step === 'game' && (
+                        <GameScreen 
+                            key={currentCaseIndex} 
+                            caseData={cases[currentCaseIndex]} 
+                            currentIdx={currentCaseIndex}
+                            total={cases.length}
+                            onSubmit={handleSubmitPrompt}
+                            onHome={handleHome}
+                        />
+                    )}
+
+                    {step === 'result' && lastResult && (
+                        <>
+                            <GameScreen 
+                                key={currentCaseIndex}
+                                caseData={cases[currentCaseIndex]} 
+                                currentIdx={currentCaseIndex}
+                                total={cases.length}
+                                onSubmit={() => {}} 
+                                onHome={handleHome}
+                            />
+                            <ResultModal 
+                                result={lastResult} 
+                                penalties={appliedPenalties}
+                                onRetry={handleRetry}
+                                onHome={handleHome}
+                                isLast={currentCaseIndex === cases.length - 1}
+                            />
+                        </>
+                    )}
+
+                    {/* Global Password Modal Overlay */}
+                    {modalConfig && (
+                        <PasswordModal 
+                            title={modalConfig.type === 'admin' ? '관리자 암호 입력' : `Case ${modalConfig.caseIdx + 1} 잠금 해제`}
+                            onSubmit={handleModalSubmit}
+                            onCancel={handleModalCancel}
+                        />
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
